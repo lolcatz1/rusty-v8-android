@@ -61,6 +61,21 @@ jobs:
           sudo apt-get install lld-19 clang-19 libclang-19-dev -y
           echo "LIBCLANG_PATH=/usr/lib/llvm-19/lib" >> $GITHUB_ENV
 
+      # upstream's android path has gone stale against chromium's build files: they read the ndk from
+      # third_party/android_toolchain/ndk and its version from the args gclient would have written
+      - name: Android ndk where the build looks for it
+        working-directory: rusty_v8
+        run: |
+          curl -sSL -o ndk.zip https://dl.google.com/android/repository/android-ndk-r28c-linux.zip
+          mkdir -p third_party/android_toolchain
+          unzip -q ndk.zip -d third_party/android_toolchain && rm ndk.zip
+          mv third_party/android_toolchain/android-ndk-r28c third_party/android_toolchain/ndk
+          rm -rf third_party/android_ndk && ln -s android_toolchain/ndk third_party/android_ndk
+          ls third_party/android_ndk/toolchains/llvm/prebuilt/linux-x86_64/bin | grep aarch64-linux-android24
+          echo 'android_ndk_version = "r28c"' >> build/config/gclient_args.gni
+          cat build/config/gclient_args.gni
+          df -h /
+
       - name: Build
         working-directory: rusty_v8
         run: cargo build -v --locked --release --target $TARGET --features simdutf
