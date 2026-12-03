@@ -74,6 +74,8 @@ jobs:
           ls third_party/android_ndk/toolchains/llvm/prebuilt/linux-x86_64/bin | grep aarch64-linux-android24
           echo 'android_ndk_version = "r28c"' >> build/config/gclient_args.gni
           cat build/config/gclient_args.gni
+          # the host tools of an android build (use_sysroot) want chromium's debian sysroot
+          python3 build/linux/sysroot_scripts/install-sysroot.py --arch=amd64
           df -h /
 
       - name: Build
