@@ -80,7 +80,25 @@ jobs:
 
       - name: Build
         working-directory: rusty_v8
-        run: cargo build -v --locked --release --target $TARGET --features simdutf
+        run: |
+          # bindgen reads the v8 headers with the system libclang: without the ndk's sysroot it falls into the
+          # host's /usr/include. a second go costs little (ninja has nothing left to do), so two spellings are tried
+          SYS=$PWD/third_party/android_toolchain/ndk/toolchains/llvm/prebuilt/linux-x86_64/sysroot
+          RES=$(/usr/lib/llvm-19/bin/clang -print-resource-dir)/include
+          export BINDGEN_EXTRA_CLANG_ARGS="--target=aarch64-linux-android24 --sysroot=$SYS -isystem$RES"
+          cargo build -v --locked --release --target $TARGET --features simdutf && exit 0
+          export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=$SYS"
+          cargo build -v --locked --release --target $TARGET --features simdutf
+
+      # the library alone takes over an hour: kept even when a later step fails
+      - name: Keep the library
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: librusty_v8-only
+          path: rusty_v8/target/${{ env.TARGET }}/release/gn_out/obj/librusty_v8.a
+          if-no-files-found: ignore
+          compression-level: 6
 
       - name: Package
         working-directory: rusty_v8
